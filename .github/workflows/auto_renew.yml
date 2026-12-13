@@ -2,7 +2,9 @@ name: Auto Renew Tickhosting
 
 on:
   schedule:
-    - cron: '0 */4 * * *'  # Every 4 hours
+    - cron: '0 0,5,10,15,20 * * *'
+    - cron: '40 1,6,11,16,21 * * *'
+    - cron: '20 3,8,13,18,23 * * *'
   workflow_dispatch:
     inputs:
       test_mode:
