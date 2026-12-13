@@ -141,7 +141,7 @@ def setup_driver():
     options.add_argument('--disable-dev-shm-usage')
     options.add_argument('--window-size=1920,1080')
     options.add_argument('--disable-blink-features=AutomationControlled')
-    options.add_argument('--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36')
+    options.add_argument('--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
     options.add_experimental_option('excludeSwitches', ['enable-automation'])
     options.add_experimental_option('useAutomationExtension', False)
 
@@ -158,9 +158,9 @@ def setup_driver():
                     { name: 'Native Client', filename: 'internal-nacl-plugin' }
                 ]
             });
-            Object.defineProperty(navigator, 'languages', { get: () => ['en-US', 'en', 'es'] });
-            Object.defineProperty(navigator, 'platform', { get: () => 'Win32' });
-            Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
+            Object.defineProperty(navigator, 'languages', { get: () => ['en-US', 'en', 'de'] });
+            Object.defineProperty(navigator, 'platform', { get: () => 'Linux x86_64' });
+            Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 });
             Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
             Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 0 });
             Object.defineProperty(navigator.connection || {}, 'rtt', { get: () => 100 });
@@ -170,22 +170,6 @@ def setup_driver():
             navigator.permissions.query = (p) => {
                 if (p.name === 'notifications' || p.name === 'clipboard-read') return Promise.resolve({ state: 'denied' });
                 return origQuery(p);
-            };
-            const origGetParam = WebGLRenderingContext.prototype.getParameter;
-            WebGLRenderingContext.prototype.getParameter = function(p) {
-                if (p === 37445) return 'Intel Inc.';
-                if (p === 37446) return 'Intel Iris OpenGL Engine';
-                return origGetParam(p);
-            };
-            const origToDataURL = HTMLCanvasElement.prototype.toDataURL;
-            HTMLCanvasElement.prototype.toDataURL = function(type) {
-                const ctx = this.getContext('2d');
-                if (ctx) {
-                    const imgData = ctx.getImageData(0, 0, this.width, this.height);
-                    for (let i = 0; i < imgData.data.length; i += 4) { imgData.data[i] ^= 1; }
-                    ctx.putImageData(imgData, 0, 0);
-                }
-                return origToDataURL.apply(this, arguments);
             };
         '''
     })
@@ -211,13 +195,10 @@ def login_to_dashboard(driver):
     try:
         log("Attempting cookie login...")
         driver.get("https://tickhosting.com/")
-        random_delay(3, 5)
+        random_delay(2, 4)
         add_cookies(driver)
         driver.refresh()
-        random_delay(3, 5)
-
-        driver.get("https://tickhosting.com")
-        random_delay(3, 5)
+        random_delay(2, 4)
 
         if driver.current_url.startswith('https://tickhosting.com') and 'Dashboard' in driver.title:
             log("Cookie login successful")
@@ -236,15 +217,11 @@ def login_to_dashboard(driver):
         random_delay(3, 5)
 
         page_title = driver.title
-        page_url = driver.current_url
         log(f"Page title: {page_title}")
-        log(f"Page URL: {page_url}")
 
         if 'Just a moment' in page_title:
             log("Cloudflare challenge detected, waiting...", 'WARN')
             random_delay(10, 15)
-            page_title = driver.title
-            log(f"After wait - title: {page_title}")
 
         email_selectors = [
             (By.ID, 'username'),
@@ -299,7 +276,7 @@ def login_to_dashboard(driver):
         random_delay(5, 8)
 
         driver.get("https://tickhosting.com")
-        random_delay(3, 5)
+        random_delay(2, 4)
 
         if driver.current_url.startswith('https://tickhosting.com') and 'Dashboard' in driver.title:
             log("Email/password login successful")
@@ -374,7 +351,7 @@ def solve_audio_challenge(driver):
         log(f"[AUDIO] Downloading from {audio_url}")
 
         audio_resp = requests.get(audio_url, timeout=15, headers={
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+            'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36'
         })
 
         log(f"[AUDIO] Downloaded {len(audio_resp.content)} bytes")
@@ -562,7 +539,7 @@ def get_expiration_time(driver):
 
 def navigate_to_server(driver):
     log("Looking for server on dashboard...")
-    random_delay(3, 6)
+    random_delay(2, 4)
 
     server_selectors = [
         ("xpath", "//div[contains(@class, 'status-bar')]"),
@@ -585,7 +562,7 @@ def navigate_to_server(driver):
         raise Exception("Could not find server element on dashboard")
 
     human_click(driver, server_element)
-    random_delay(3, 5)
+    random_delay(2, 4)
     WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.TAG_NAME, "body")))
 
     current_url = driver.current_url
@@ -599,7 +576,7 @@ def navigate_to_server(driver):
 
 def click_renew_button(driver):
     log("Looking for renew button...")
-    random_delay(2, 4)
+    random_delay(2, 3)
 
     renew_selectors = [
         ("xpath", "//span[contains(@class, 'Button___StyledSpan')]/parent::button"),
@@ -625,11 +602,11 @@ def click_renew_button(driver):
     log(f"Current expiration: {initial_time or 'unknown'}")
 
     human_click(driver, renew_button)
-    log("Clicked renew button, waiting 70s...")
-    time.sleep(70)
+    log("Clicked renew button, waiting 30s...")
+    time.sleep(30)
 
     driver.refresh()
-    random_delay(5, 8)
+    random_delay(3, 5)
 
     new_time = get_expiration_time(driver)
     log(f"New expiration: {new_time or 'unknown'}")
@@ -650,13 +627,10 @@ def main():
 
         log("Loading dashboard...")
         driver.get("https://tickhosting.com")
-        random_delay(3, 5)
+        random_delay(2, 4)
 
         if not login_to_dashboard(driver):
             raise Exception("Unable to login to dashboard")
-
-        driver.refresh()
-        random_delay(3, 5)
 
         server_id = navigate_to_server(driver)
         initial_time, new_time = click_renew_button(driver)
@@ -724,7 +698,7 @@ def run_tests():
         driver = setup_driver()
         driver.set_page_load_timeout(40)
         driver.get("https://tickhosting.com")
-        random_delay(3, 5)
+        random_delay(2, 4)
         login_ok = login_to_dashboard(driver)
     except Exception as e:
         log(f"  Login threw exception: {e}", 'ERROR')
